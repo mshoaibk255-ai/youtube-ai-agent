@@ -64,8 +64,14 @@ export function StudioToolbar({ projectId, editable, inFlight, sceneCount, locke
       for (const [i, scene] of pending.entries()) {
         if (stopRequested.current) break;
         setProgress(`Scene ${scene.sceneIndex + 1} · ${i + 1} of ${pending.length}`);
-        const result = await fillSceneAction(projectId, scene.id, visualSource);
-        const errors = result.ok ? result.data.errors : [result.error];
+        let errors: string[] = [];
+        try {
+          const result = await fillSceneAction(projectId, scene.id, visualSource);
+          errors = result.ok ? result.data.errors : [result.error];
+        } catch (error) {
+          // A timed-out/disconnected server action must not prevent later scenes from being attempted.
+          errors = [error instanceof Error ? error.message : String(error)];
+        }
         if (errors.length) {
           failures++;
           toast.error(`Scene ${scene.sceneIndex + 1}: ${errors.join(" · ")}`);
