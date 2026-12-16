@@ -46,8 +46,13 @@ export function maxObjectBytes(): number {
 
 function supabase() {
   const key = requireEnv("SUPABASE_SERVICE_ROLE_KEY");
+  // Normalize accidental API suffixes so Storage requests always use the project root.
+  const projectUrl = requireEnv("SUPABASE_URL")
+    .trim()
+    .replace(/\/+$/, "")
+    .replace(/\/(?:rest\/v1|storage\/v1)$/i, "");
   return {
-    base: `${requireEnv("SUPABASE_URL").replace(/\/+$/, "")}/storage/v1`,
+    base: `${projectUrl}/storage/v1`,
     bucket: optionalEnv("SUPABASE_STORAGE_BUCKET", "lumen-media"),
     auth: { Authorization: `Bearer ${key}`, apikey: key },
   };
